@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BannerAI — プロ品質バナージェネレーター</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Noto+Sans+JP:wght@300;400;500;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#07070e;--surface:#101018;--surface2:#17171f;--surface3:#1e1e28;
+  --accent:#7c6aff;--accent2:#ff6a8a;--accent3:#4aefc0;
+  --text:#f0f0fa;--muted:#6060a0;--border:#1e1e38;--r:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 60% 50% at 15% 15%,rgba(124,106,255,.12) 0%,transparent 55%),
+  radial-gradient(ellipse 50% 40% at 85% 85%,rgba(255,106,138,.08) 0%,transparent 55%),
+  radial-gradient(ellipse 40% 60% at 60% 5%,rgba(74,239,192,.06) 0%,transparent 55%);
+  pointer-events:none;z-index:0;}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px;position:relative;z-index:1;}
+header{padding:32px 0 20px;display:flex;align-items:center;gap:12px;}
+.logo{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;
+  background:linear-gradient(130deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-1px;}
+.badge{background:rgba(124,106,255,.15);border:1px solid rgba(124,106,255,.3);
+  color:var(--accent);font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:1px;}
+.hero{margin-bottom:36px;}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(26px,4.5vw,48px);
+  font-weight:800;line-height:1.08;letter-spacing:-2px;margin-bottom:10px;}
+.hero h1 em{font-style:normal;
+  background:linear-gradient(130deg,var(--accent),var(--accent2),var(--accent3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero p{color:var(--muted);font-size:14px;line-height:1.7;font-weight:300;}
+.grid{display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start;}
+@media(max-width:880px){.grid{grid-template-columns:1fr;}}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px;}
+.plabel{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;
+  letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);margin-bottom:20px;}
+.fg{margin-bottom:16px;}
+label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;letter-spacing:.3px;}
+label .req{color:var(--accent2);}
+input,textarea,select{width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:9px;color:var(--text);font-family:'Noto Sans JP',sans-serif;
+  font-size:13px;padding:10px 13px;outline:none;transition:border-color .2s,box-shadow .2s;}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,106,255,.12);}
+textarea{resize:vertical;min-height:64px;}
+select option{background:var(--surface2);}
+.chips{display:flex;flex-wrap:wrap;gap:6px;}
+.chip{background:var(--surface2);border:1px solid var(--border);border-radius:7px;
+  color:var(--muted);font-size:11px;font-weight:500;padding:5px 10px;
+  cursor:pointer;transition:all .15s;white-space:nowrap;user-select:none;}
+.chip:hover{border-color:var(--accent);color:var(--accent);}
+.chip.on{background:rgba(124,106,255,.14);border-color:var(--accent);color:var(--accent);}
+.upload-area{background:var(--surface2);border:1.5px dashed var(--border);border-radius:10px;
+  padding:18px;text-align:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.upload-area:hover{border-color:var(--accent);background:rgba(124,106,255,.05);}
+.upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-icon{font-size:26px;margin-bottom:5px;opacity:.4;}
+.upload-text{font-size:11px;color:var(--muted);line-height:1.5;}
+#uploadPreview{width:100%;height:72px;object-fit:cover;border-radius:7px;margin-top:8px;display:none;}
+.pos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px;}
+.pos-btn{background:var(--surface3);border:1px solid var(--border);border-radius:6px;
+  padding:6px 4px;font-size:10px;color:var(--muted);cursor:pointer;text-align:center;transition:all .15s;}
+.pos-btn:hover,.pos-btn.on{background:rgba(124,106,255,.15);border-color:var(--accent);color:var(--accent);}
+.btn{width:100%;background:linear-gradient(130deg,var(--accent),var(--accent2));
+  border:none;border-radius:11px;color:#fff;font-family:'Syne',sans-serif;
+  font-size:15px;font-weight:700;padding:14px;cursor:pointer;
+  transition:opacity .2s,transform .12s;margin-top:6px;}
+.btn:hover{opacity:.88;transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+.hint{background:rgba(124,106,255,.07);border:1px solid rgba(124,106,255,.16);
+  border-radius:9px;padding:12px 14px;font-size:11px;color:var(--muted);line-height:1.8;margin-top:14px;}
+.hint strong{color:var(--accent);}
+.div{height:1px;background:var(--border);margin:16px 0;}
+.output{display:flex;flex-direction:column;gap:18px;}
+.preview-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;}
+.preview-center{display:flex;justify-content:center;align-items:center;flex-direction:column;gap:10px;}
+.empty{text-align:center;padding:40px 20px;color:var(--muted);}
+.empty .ico{font-size:42px;margin-bottom:12px;opacity:.35;}
+.empty p{font-size:13px;line-height:1.7;}
+.concepts-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:22px;}
+.clist{display:flex;flex-direction:column;gap:12px;}
+.ccard{background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;
+  padding:14px;cursor:pointer;transition:all .18s;position:relative;overflow:hidden;}
+.ccard::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(130deg,rgba(124,106,255,.07),rgba(255,106,138,.04));
+  opacity:0;transition:opacity .2s;}
+.ccard:hover{border-color:var(--accent);}
+.ccard:hover::before,.ccard.sel::before{opacity:1;}
+.ccard.sel{border-color:var(--accent);}
+.cnum{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:var(--accent);letter-spacing:1.5px;margin-bottom:4px;}
+.cname{font-weight:700;font-size:13px;margin-bottom:4px;}
+.ccopy{font-size:11px;color:var(--accent3);font-style:italic;margin-bottom:6px;}
+.cdesc{font-size:10px;color:var(--muted);line-height:1.6;}
+.cdots{display:flex;gap:4px;margin-top:8px;align-items:center;}
+.dot{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(255,255,255,.08);}
+.dlabel{font-size:9px;color:var(--muted);margin-left:4px;}
+.action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center;}
+.abtn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  color:var(--muted);font-size:11px;font-family:'Noto Sans JP',sans-serif;
+  padding:8px 14px;cursor:pointer;transition:all .15s;}
+.abtn:hover{border-color:var(--accent);color:var(--accent);}
+.abtn.primary{background:rgba(74,239,192,.1);border-color:rgba(74,239,192,.3);color:var(--accent3);}
+.abtn.primary:hover{background:rgba(74,239,192,.2);}
+.size-lbl{font-size:10px;color:var(--muted);letter-spacing:.5px;margin-top:8px;}
+footer{text-align:center;padding:40px 0 24px;color:var(--muted);font-size:10px;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+.fu{animation:fadeUp .35s ease forwards;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">BannerAI</div>
+    <div class="badge">PRO</div>
+  </header>
+  <div class="hero">
+    <h1>情報を入れるだけで<br><em>プロ品質のバナーが生まれる。</em></h1>
+    <p>配色・装飾・写真・文字デザインを自動生成。JPG保存もできます。</p>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <div class="plabel">バナー情報を入力</div>
+      <div class="fg">
+        <label>バナーの用途<span class="req">*</span></label>
+        <select id="useCase">
+          <option value="">選択してください</option>
+          <option value="sns_ig">SNS投稿（Instagram）</option>
+          <option value="sns_tw">SNS投稿（Twitter/X）</option>
+          <option value="web">Webサイトのバナー広告</option>
+          <option value="lp">LPヘッダー</option>
+          <option value="mail">メールマガジンヘッダー</option>
+          <option value="campaign">キャンペーン告知バナー</option>
+          <option value="product">商品・サービス紹介バナー</option>
+          <option value="recruit">求人・採用バナー</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>サイズ</label>
+        <div class="chips" id="sizeChips">
+          <div class="chip on" data-w="600" data-h="600" data-label="1080×1080（正方形）">正方形</div>
+          <div class="chip" data-w="600" data-h="314" data-label="1200×628（OGP）">OGP横長</div>
+          <div class="chip" data-w="280" data-h="497" data-label="1080×1920（ストーリー）">ストーリー縦</div>
+          <div class="chip" data-w="600" data-h="75" data-label="728×90（横長）">横長バナー</div>
+          <div class="chip" data-w="360" data-h="300" data-label="300×250（レクタングル）">レクタングル</div>
+        </div>
+      </div>
+      <div class="fg">
+        <label>商品・サービス名 / テーマ<span class="req">*</span></label>
+        <input type="text" id="product" placeholder="例：夏の新作コスメ、転職サービス">
+      </div>
+      <div class="fg">
+        <label>キャッチコピー（空欄で自動生成）</label>
+        <input type="text" id="catchcopy" placeholder="例：あなたの毎日を、もっと輝かせよう。">
+      </div>
+      <div class="fg">
+        <label>サブテキスト</label>
+        <input type="text" id="subtext" placeholder="例：期間限定キャンペーン実施中">
+      </div>
+      <div class="fg">
+        <label>ターゲット層</label>
+        <input type="text" id="target" placeholder="例：20〜30代女性">
+      </div>
+      <div class="fg">
+        <label>雰囲気・トーン</label>
+        <select id="tone">
+          <option value="auto">おまかせ（自動判断）</option>
+          <option value="luxury">高級感・洗練</option>
+          <option value="pop">ポップ・かわいい</option>
+          <option value="cool">クール・スタイリッシュ</option>
+          <option value="natural">ナチュラル・やわらか</option>
+          <option value="bold">力強い・インパクト重視</option>
+          <option value="minimal">シンプル・ミニマル</option>
+          <option value="trust">信頼感・誠実</option>
+          <option value="feminine">エレガント・フェミニン</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>写真をアップロード（任意）</label>
+        <div class="upload-area">
+          <input type="file" id="photoInput" accept="image/*" onchange="handlePhoto(event)">
+          <div class="upload-icon">📷</div>
+          <div class="upload-text">クリックまたはドラッグ＆ドロップ<br>JPG・PNG・WebP対応</div>
+          <img id="uploadPreview">
+        </div>
+        <div class="pos-grid" id="posGrid" style="display:none;">
+          <div class="pos-btn on" data-pos="left">左配置</div>
+          <div class="pos-btn" data-pos="center">中央</div>
+          <div class="pos-btn" data-pos="right">右配置</div>
+          <div class="pos-btn" data-pos="bg">背景全体</div>
+          <div class="pos-btn" data-pos="top">上部</div>
+          <div class="pos-btn" data-pos="bottom">下部</div>
+        </div>
+      </div>
+      <button class="btn" onclick="generate()">✦ バナーを生成する</button>
+      <div class="div"></div>
+      <div class="hint"><strong>💡 ヒント</strong><br>コンセプトカードをクリックでデザイン切り替え。「JPG保存」でそのままバナーをダウンロードできます。</div>
+    </div>
+    <div class="output">
+      <div class="preview-box">
+        <div class="plabel">バナープレビュー</div>
+        <div class="preview-center" id="previewArea">
+          <div class="empty"><div class="ico">🎨</div><p>左のフォームを入力して<br>「バナーを生成する」を押してください</p></div>
+        </div>
+      </div>
+      <div class="concepts-box">
+        <div class="plabel">デザインコンセプト案</div>
+        <div id="conceptsArea">
+          <div class="empty" style="padding:18px"><p>生成すると3パターンのコンセプトが表示されます</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>BannerAI — South Agency AI Contest 2026</footer>
+</div>
+<script>
+let uploadedPhoto=null,photoPos='left',concepts=[],selIdx=0;
+let bw=600,bh=600,sizeLabel='1080×1080（正方形）';
+
+document.querySelectorAll('#sizeChips .chip').forEach(c=>{
+  c.addEventListener('click',()=>{
+    document.querySelectorAll('#sizeChips .chip').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+    bw=parseInt(c.dataset.w);bh=parseInt(c.dataset.h);sizeLabel=c.dataset.label;
+  });
+});
+document.querySelectorAll('.pos-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.pos-btn').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');photoPos=b.dataset.pos;
+    if(concepts.length) renderBanner(concepts[selIdx]);
+  });
+});
+function handlePhoto(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    uploadedPhoto=ev.target.result;
+    const p=document.getElementById('uploadPreview');
+    p.src=uploadedPhoto;p.style.display='block';
+    document.getElementById('posGrid').style.display='grid';
+  };
+  reader.readAsDataURL(file);
+}
+
+const TONES={
+  luxury:{palettes:[
+    {name:'ダークゴールド',bg:'#0e0a04',bg2:'#1e1508',text:'#f0dfa0',accent:'#c9a84c',sub:'rgba(240,223,160,0.65)',pat:'geometric'},
+    {name:'ディープネイビー',bg:'#080e18',bg2:'#0d1828',text:'#e8eeff',accent:'#8899dd',sub:'rgba(232,238,255,0.65)',pat:'lines'},
+  ],cats:['{p}の新しいスタンダード。','{p}、上質な選択。','本物を、あなたに。']},
+  pop:{palettes:[
+    {name:'ビビッドコーラル',bg:'#ff5f5f',bg2:'#ff8c42',text:'#fff',accent:'#ffd93d',sub:'rgba(255,255,255,0.85)',pat:'dots'},
+    {name:'ポップミント',bg:'#00c896',bg2:'#00a8d8',text:'#fff',accent:'#ff6bae',sub:'rgba(255,255,255,0.85)',pat:'circles'},
+  ],cats:['毎日が楽しくなる！{p}','わくわくが止まらない♪{p}','かわいい！{p}']},
+  cool:{palettes:[
+    {name:'サイバーブルー',bg:'#060818',bg2:'#0a0f28',text:'#d0e8ff',accent:'#00d4ff',sub:'rgba(208,232,255,0.65)',pat:'grid'},
+    {name:'ミッドナイト',bg:'#080010',bg2:'#120020',text:'#ddd0ff',accent:'#a855f7',sub:'rgba(221,208,255,0.65)',pat:'lines'},
+  ],cats:['{p}が、常識を変える。','次世代の{p}、ここに。','一歩先を行く{p}。']},
+  natural:{palettes:[
+    {name:'アースグリーン',bg:'#f0f7f0',bg2:'#e4f2e4',text:'#1a3a1a',accent:'#4caf50',sub:'rgba(26,58,26,0.6)',pat:'organic'},
+    {name:'テラコッタ',bg:'#faf3e0',bg2:'#f2e8cc',text:'#3e2f1a',accent:'#c87941',sub:'rgba(62,47,26,0.6)',pat:'organic'},
+  ],cats:['自然の力で、{p}。','{p}、大地からの贈り物。','やさしい{p}で笑顔に。']},
+  bold:{palettes:[
+    {name:'レッド×ブラック',bg:'#0e0000',bg2:'#1c0000',text:'#fff',accent:'#ff1a1a',sub:'rgba(255,255,255,0.75)',pat:'diagonal'},
+    {name:'イエロー×ブラック',bg:'#080800',bg2:'#141400',text:'#fff',accent:'#ffd600',sub:'rgba(255,255,255,0.75)',pat:'diagonal'},
+  ],cats:['圧倒的な{p}。','{p}が、すべてを変える。','今すぐ手に入れろ。{p}。']},
+  minimal:{palettes:[
+    {name:'ホワイト×ブラック',bg:'#ffffff',bg2:'#f8f8f8',text:'#111',accent:'#222',sub:'rgba(17,17,17,0.5)',pat:'none'},
+    {name:'オフホワイト',bg:'#f5f3f0',bg2:'#ece8e3',text:'#1a1a1a',accent:'#888',sub:'rgba(26,26,26,0.45)',pat:'none'},
+  ],cats:['{p}。それだけでいい。','シンプルに、{p}。','余計なものは、いらない。']},
+  trust:{palettes:[
+    {name:'ネイビー',bg:'#001433',bg2:'#002266',text:'#fff',accent:'#4d9fff',sub:'rgba(255,255,255,0.7)',pat:'lines'},
+    {name:'フォレスト',bg:'#0a2018',bg2:'#143028',text:'#fff',accent:'#4ecb71',sub:'rgba(255,255,255,0.7)',pat:'lines'},
+  ],cats:['{p}で、安心を。','信頼の{p}。','実績が証明する、{p}の力。']},
+  feminine:{palettes:[
+    {name:'ローズゴールド',bg:'#fff0f5',bg2:'#ffe4ee',text:'#4a1a35',accent:'#d4709a',sub:'rgba(74,26,53,0.6)',pat:'floral'},
+    {name:'ラベンダー',bg:'#f5f0ff',bg2:'#ede4ff',text:'#2d1060',accent:'#9c5fd4',sub:'rgba(45,16,96,0.6)',pat:'floral'},
+  ],cats:['{p}で、もっと美しく。','あなたのための{p}。','上品さを、日常に。']},
+  auto:{palettes:[
+    {name:'モダンパープル',bg:'#0a0a20',bg2:'#10102e',text:'#fff',accent:'#7c6aff',sub:'rgba(255,255,255,0.65)',pat:'geometric'},
+    {name:'ウォームアンバー',bg:'#120800',bg2:'#1e1000',text:'#fff8e8',accent:'#ff8c42',sub:'rgba(255,248,232,0.65)',pat:'geometric'},
+    {name:'フレッシュブルー',bg:'#f0f8ff',bg2:'#e4f2ff',text:'#0a2a4a',accent:'#2196f3',sub:'rgba(10,42,74,0.6)',pat:'lines'},
+  ],cats:['{p}、新しい体験へ。','選ばれる理由がある。{p}。','{p}で、毎日が変わる。']},
+};
+
+function pickRandom(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function makeCatch(product,tone){
+  const custom=document.getElementById('catchcopy').value.trim();
+  if(custom) return custom;
+  const td=TONES[tone]||TONES.auto;
+  const short=product.length>10?product.slice(0,10):product;
+  return pickRandom(td.cats).replace(/{p}/g,short);
+}
+
+function generate(){
+  const useCase=document.getElementById('useCase').value;
+  const product=document.getElementById('product').value.trim();
+  const sub=document.getElementById('subtext').value.trim();
+  const target=document.getElementById('target').value.trim();
+  let tone=document.getElementById('tone').value;
+  if(!useCase){alert('バナーの用途を選択してください');return;}
+  if(!product){alert('商品・サービス名を入力してください');return;}
+  const chip=document.querySelector('#sizeChips .chip.on');
+  bw=parseInt(chip?.dataset.w||600);bh=parseInt(chip?.dataset.h||600);sizeLabel=chip?.dataset.label||'';
+  if(tone==='auto'){
+    if(useCase==='recruit') tone='trust';
+    else if(useCase==='sns_ig') tone='pop';
+    else if(useCase==='product') tone='cool';
+  }
+  const td=TONES[tone]||TONES.auto;
+  const pals=td.palettes;
+  const names=['クリーン＆モダン','インパクト重視','バランス型'];
+  const layouts=['center','left','split'];
+  concepts=[];
+  for(let i=0;i<3;i++){
+    const pal=pals[i%pals.length];
+    concepts.push({
+      name:names[i],
+      catchcopy:makeCatch(product,tone),
+      subtext:sub||(target?`${target}向け`:''),
+      bg:pal.bg,bg2:pal.bg2,text:pal.text,accent:pal.accent,sub:pal.sub,
+      colors:[pal.bg,pal.accent,pal.text],colorName:pal.name,
+      pat:pal.pat,layout:layouts[i],
+    });
+  }
+  selIdx=0;
+  renderConcepts();
+  renderBanner(concepts[0]);
+}
+
+function renderBanner(c){
+  const area=document.getElementById('previewArea');
+  const maxW=Math.min(bw,500);
+  const scale=maxW/bw;
+  const dh=Math.round(bh*scale);
+  const canvas=document.createElement('canvas');
+  canvas.width=bw;canvas.height=bh;
+  canvas.style.cssText=`width:${maxW}px;height:${dh}px;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.65);display:block;`;
+  canvas.id='bannerCanvas';
+  const ctx=canvas.getContext('2d');
+  const grd=ctx.createLinearGradient(0,0,bw,bh);
+  grd.addColorStop(0,c.bg);grd.addColorStop(1,c.bg2);
+  ctx.fillStyle=grd;ctx.fillRect(0,0,bw,bh);
+  drawDecor(ctx,c,bw,bh);
+  const finish=()=>{drawText(ctx,c,bw,bh);finishRender(area,canvas,maxW,dh);};
+  if(uploadedPhoto) drawPhoto(ctx,c,bw,bh,finish);
+  else finish();
+  window._currentConcept=c;
+}
+
+function finishRender(area,canvas,maxW,dh){
+  area.innerHTML='';
+  const wrap=document.createElement('div');
+  wrap.style.textAlign='center';
+  wrap.appendChild(canvas);
+  const lbl=document.createElement('div');
+  lbl.className='size-lbl';lbl.style.marginTop='8px';
+  lbl.textContent=sizeLabel+' · プレビュー縮小表示';
+  wrap.appendChild(lbl);
+  const row=document.createElement('div');
+  row.className='action-row';
+  row.innerHTML=`<button class="abtn primary" onclick="saveJPG()">⬇ JPGで保存</button><button class="abtn" onclick="copyColors()">配色コピー</button><button class="abtn" onclick="copyAll()">コンセプトコピー</button>`;
+  wrap.appendChild(row);
+  area.appendChild(wrap);
+}
+
+function drawDecor(ctx,c,w,h){
+  ctx.save();ctx.globalAlpha=0.07;
+  if(c.pat==='geometric'){
+    ctx.strokeStyle=c.accent;ctx.lineWidth=1.5;
+    const s=Math.round(w/8);
+    for(let x=-s;x<w+s;x+=s)for(let y=-s;y<h+s;y+=s){
+      ctx.beginPath();ctx.moveTo(x,y+s/2);ctx.lineTo(x+s/2,y);
+      ctx.lineTo(x+s,y+s/2);ctx.lineTo(x+s/2,y+s);ctx.closePath();ctx.stroke();
+    }
+  }else if(c.pat==='lines'){
+    ctx.strokeStyle=c.accent;ctx.lineWidth=1;
+    for(let i=0;i<w+h;i+=Math.round(w/12)){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(0,i);ctx.stroke();}
+  }else if(c.pat==='dots'){
+    ctx.fillStyle=c.accent;
+    const sp=Math.round(w/14);
+    for(let x=sp/2;x<w;x+=sp)for(let y=sp/2;y<h;y+=sp){ctx.beginPath();ctx.arc(x,y,sp/8,0,Math.PI*2);ctx.fill();}
+  }else if(c.pat==='circles'){
+    ctx.strokeStyle=c.accent;ctx.lineWidth=2;
+    for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(w*0.8,h*0.2,w*(0.08+i*0.11),0,Math.PI*2);ctx.stroke();}
+  }else if(c.pat==='grid'){
+    ctx.strokeStyle=c.accent;ctx.lineWidth=0.8;
+    const g=Math.round(w/16);
+    for(let x=0;x<w;x+=g){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+    for(let y=0;y<h;y+=g){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  }else if(c.pat==='diagonal'){
+    ctx.strokeStyle=c.accent;ctx.lineWidth=2;
+    const st=Math.round(w/10);
+    for(let i=-h;i<w+h;i+=st){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+h,h);ctx.stroke();}
+  }else if(c.pat==='floral'){
+    ctx.fillStyle=c.accent;
+    const petals=8,cx=w*0.88,cy=h*0.12,r=Math.round(w/5);
+    for(let p=0;p<petals;p++){const a=(p/petals)*Math.PI*2;ctx.beginPath();ctx.ellipse(cx+Math.cos(a)*r*0.5,cy+Math.sin(a)*r*0.5,r*0.22,r*0.48,a,0,Math.PI*2);ctx.fill();}
+  }else if(c.pat==='organic'){
+    ctx.strokeStyle=c.accent;ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(w*0.88,h*0.12,w*0.18,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(w*0.1,h*0.88,w*0.13,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.globalAlpha=0.1;
+  const rg=ctx.createRadialGradient(w*0.2,h*0.2,0,w*0.2,h*0.2,w*0.65);
+  rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=rg;ctx.fillRect(0,0,w,h);
+  ctx.restore();
+}
+
+function drawPhoto(ctx,c,w,h,cb){
+  const img=new Image();
+  img.onload=()=>{
+    ctx.save();
+    const drawImg=(x,y,iw,ih,alpha,clip)=>{
+      ctx.globalAlpha=alpha;
+      const s=Math.max(iw/img.width,ih/img.height);
+      const sw=img.width*s,sh=img.height*s;
+      if(clip){ctx.beginPath();ctx.rect(x,y,iw,ih);ctx.clip();}
+      ctx.drawImage(img,x+(iw-sw)/2,y+(ih-sh)/2,sw,sh);
+    };
+    if(photoPos==='bg'){drawImg(0,0,w,h,0.3,false);}
+    else if(photoPos==='left'){
+      drawImg(0,0,Math.round(w*0.45),h,1,true);
+      const gr=ctx.createLinearGradient(0,0,Math.round(w*0.45),0);
+      gr.addColorStop(0.55,'rgba(0,0,0,0)');gr.addColorStop(1,c.bg);
+      ctx.globalAlpha=1;ctx.fillStyle=gr;ctx.fillRect(0,0,Math.round(w*0.45),h);
+    }else if(photoPos==='right'){
+      const px=Math.round(w*0.55);drawImg(px,0,Math.round(w*0.45),h,1,true);
+      const gr=ctx.createLinearGradient(px,0,px+Math.round(w*0.45),0);
+      gr.addColorStop(0,c.bg);gr.addColorStop(0.45,'rgba(0,0,0,0)');
+      ctx.globalAlpha=1;ctx.fillStyle=gr;ctx.fillRect(px,0,Math.round(w*0.45),h);
+    }else if(photoPos==='center'){drawImg(0,0,w,h,0.35,false);}
+    else if(photoPos==='top'){
+      const ih2=Math.round(h*0.45);drawImg(0,0,w,ih2,1,true);
+      const gr=ctx.createLinearGradient(0,0,0,ih2);
+      gr.addColorStop(0.5,'rgba(0,0,0,0)');gr.addColorStop(1,c.bg);
+      ctx.globalAlpha=1;ctx.fillStyle=gr;ctx.fillRect(0,0,w,ih2);
+    }else if(photoPos==='bottom'){
+      const iy=Math.round(h*0.55),ih2=Math.round(h*0.45);drawImg(0,iy,w,ih2,1,true);
+      const gr=ctx.createLinearGradient(0,iy,0,iy+ih2);
+      gr.addColorStop(0,c.bg);gr.addColorStop(0.45,'rgba(0,0,0,0)');
+      ctx.globalAlpha=1;ctx.fillStyle=gr;ctx.fillRect(0,iy,w,ih2);
+    }
+    ctx.globalAlpha=1;ctx.restore();cb();
+  };
+  img.src=uploadedPhoto;
+}
+
+function wrapText(ctx,text,maxW){
+  const lines=[];let cur='';
+  for(const ch of text){
+    if(ctx.measureText(cur+ch).width>maxW&&cur!==''){lines.push(cur);cur=ch;}else cur+=ch;
+  }
+  if(cur)lines.push(cur);return lines;
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();ctx.fill();
+}
+
+function drawText(ctx,c,w,h){
+  const isNarrow=h<100;
+  const pad=Math.round(w*0.08);
+  const product=document.getElementById('product').value.trim();
+  const layout=c.layout;
+
+  // Accent bars
+  if(!isNarrow){
+    ctx.fillStyle=c.accent;
+    ctx.fillRect(0,0,w,Math.round(h*0.005));
+    if(layout!=='center') ctx.fillRect(0,0,Math.round(w*0.005),h);
+  }
+
+  let tx=pad,ty=Math.round(h*0.42);
+  if(layout==='center'){tx=w/2;ty=h/2;}
+  if(layout==='split'&&uploadedPhoto&&photoPos==='left') tx=Math.round(w*0.52);
+  if(layout==='split'&&uploadedPhoto&&photoPos==='right') tx=pad;
+  const align=layout==='center'?'center':'left';
+  ctx.textAlign=align;
+
+  // TAG
+  if(!isNarrow&&h>150){
+    const tagText=document.getElementById('useCase').options[document.getElementById('useCase').selectedIndex]?.text?.split('（')[0]||'';
+    if(tagText){
+      const tf=Math.round(w*0.022),tpx=Math.round(w*0.022),tpy=Math.round(h*0.012);
+      ctx.font=`700 ${tf}px 'Noto Sans JP'`;
+      const tw=ctx.measureText(tagText).width+tpx*2,th=tf+tpy*2;
+      const tx2=layout==='center'?w/2-tw/2:tx;
+      const ty2=ty-Math.round(h*0.3)-th;
+      ctx.fillStyle=c.accent;roundRect(ctx,tx2,ty2,tw,th,Math.round(th*0.4));
+      const isLightBg=c.bg.startsWith('#f')||c.bg.startsWith('#e')||c.bg==='#ffffff';
+      ctx.fillStyle=isLightBg?'#ffffff':c.bg;
+      ctx.fillText(tagText,tx2+tpx,ty2+tpy+tf*0.8);
+    }
+  }
+
+  // CATCH COPY
+  const cf=isNarrow?Math.round(h*0.36):Math.round(w*0.07);
+  ctx.font=`900 ${cf}px 'Noto Sans JP'`;
+  ctx.fillStyle=c.text;
+  const maxW2=layout==='center'?w*0.78:(uploadedPhoto&&(photoPos==='left'||photoPos==='right'))?w*0.42:w-pad*2;
+  const lines=isNarrow?[c.catchcopy]:wrapText(ctx,c.catchcopy,maxW2);
+  const lh=cf*1.28,totalH=lines.length*lh;
+  let startY=layout==='center'?h/2-totalH/2+cf*0.45:ty-totalH/2+cf*0.45;
+  if(layout==='split') startY=Math.round(h*0.32);
+  if(isNarrow) startY=h/2+cf*0.35;
+
+  ctx.shadowColor=c.accent;ctx.shadowBlur=Math.round(w*0.012);
+  lines.forEach((line,i)=>ctx.fillText(line,tx,startY+i*lh));
+  ctx.shadowBlur=0;
+
+  // Accent underline
+  if(!isNarrow){
+    ctx.fillStyle=c.accent;
+    const ulW=Math.round(w*0.07),ulX=layout==='center'?w/2-ulW/2:tx;
+    ctx.fillRect(ulX,startY+totalH+Math.round(h*0.015),ulW,Math.round(h*0.006));
+  }
+
+  // SUBTEXT
+  if(c.subtext&&!isNarrow){
+    const sf=Math.round(w*0.03);
+    ctx.font=`400 ${sf}px 'Noto Sans JP'`;ctx.fillStyle=c.sub;
+    ctx.fillText(c.subtext,tx,startY+totalH+Math.round(h*0.06));
+  }
+
+  // BRAND
+  if(!isNarrow){
+    ctx.font=`500 ${Math.round(w*0.022)}px 'Noto Sans JP'`;
+    ctx.fillStyle=c.sub;ctx.textAlign='right';
+    ctx.fillText(product,w-pad,h-Math.round(h*0.04));
+  }else{
+    ctx.font=`500 ${Math.round(h*0.2)}px 'Noto Sans JP'`;
+    ctx.fillStyle=c.sub;ctx.textAlign='right';
+    ctx.fillText(product,w-Math.round(w*0.02),h/2+Math.round(h*0.36)*0.35);
+  }
+}
+
+function renderConcepts(){
+  const area=document.getElementById('conceptsArea');
+  area.innerHTML='';
+  const list=document.createElement('div');list.className='clist';
+  concepts.forEach((c,i)=>{
+    const card=document.createElement('div');
+    card.className='ccard fu'+(i===0?' sel':'');
+    card.style.animationDelay=`${i*0.08}s`;
+    card.innerHTML=`
+      <div class="cnum">CONCEPT ${i+1} — ${c.name}</div>
+      <div class="cname">「${c.catchcopy}」</div>
+      <div class="ccopy">${c.subtext||'—'}</div>
+      <div class="cdesc">配色：${c.colorName}　装飾：${c.pat}パターン</div>
+      <div class="cdots">${c.colors.map(col=>`<div class="dot" style="background:${col}"></div>`).join('')}<span class="dlabel">${c.colors.join(' · ')}</span></div>
+    `;
+    card.onclick=()=>{
+      document.querySelectorAll('.ccard').forEach(x=>x.classList.remove('sel'));
+      card.classList.add('sel');selIdx=i;renderBanner(concepts[i]);
+    };
+    list.appendChild(card);
+  });
+  area.appendChild(list);
+}
+
+function saveJPG(){
+  const c=window._currentConcept;
+  if(!c){alert('まずバナーを生成してください');return;}
+  const full=document.createElement('canvas');
+  full.width=bw;full.height=bh;
+  const ctx=full.getContext('2d');
+  const grd=ctx.createLinearGradient(0,0,bw,bh);
+  grd.addColorStop(0,c.bg);grd.addColorStop(1,c.bg2);
+  ctx.fillStyle=grd;ctx.fillRect(0,0,bw,bh);
+  drawDecor(ctx,c,bw,bh);
+  const finish=()=>{
+    drawText(ctx,c,bw,bh);
+    const link=document.createElement('a');
+    const prod=document.getElementById('product').value.trim()||'banner';
+    link.download=`banner_${prod.slice(0,10)}_${Date.now()}.jpg`;
+    link.href=full.toDataURL('image/jpeg',0.95);
+    link.click();
+  };
+  if(uploadedPhoto) drawPhoto(ctx,c,bw,bh,finish);
+  else finish();
+}
+
+function copyColors(){
+  if(!concepts.length)return;
+  const c=concepts[selIdx];
+  const txt=`【${c.colorName}】\n背景: ${c.bg}\nテキスト: ${c.text}\nアクセント: ${c.accent}`;
+  navigator.clipboard.writeText(txt).then(()=>alert('配色コードをコピーしました！\n\n'+txt));
+}
+function copyAll(){
+  if(!concepts.length)return;
+  const c=concepts[selIdx];
+  const txt=`【コンセプト${selIdx+1}：${c.name}】\nキャッチコピー：${c.catchcopy}\nサブテキスト：${c.subtext}\n配色：${c.colorName}\n背景：${c.bg} / テキスト：${c.text} / アクセント：${c.accent}\n装飾：${c.pat}パターン`;
+  navigator.clipboard.writeText(txt).then(()=>alert('コンセプトをコピーしました！'));
+}
+</script>
+</body>
+</html>
